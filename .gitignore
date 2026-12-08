@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.idea/
+pygameGUI.git/
+GUI/
+.git.sha1.bak-*
