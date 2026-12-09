@@ -32,7 +32,10 @@ class ImageButton(Widgets):
     def _mouse_wheeled(self, **kwargs):
         pass
 
-    def display(self, screen):
+    def _cache_key(self):
+        return super()._cache_key() + (id(self.orig_image), self.rect.w, self.rect.h, self.bg, self.alpha)
+
+    def _render(self, key):
         temp = pygame.transform.smoothscale(self.orig_image, (self.rect.w, self.rect.h))
         if self.bg is not None:
             bg_surf = pygame.Surface((self.rect.w, self.rect.h))
@@ -41,6 +44,14 @@ class ImageButton(Widgets):
             temp = bg_surf
         if self.alpha != 255:
             temp.set_alpha(self.alpha)
+        return temp
+
+    def display(self, screen):
+        hit, key = self._cache_check()
+        if hit:
+            temp = key
+        else:
+            temp = self._cache_store(key, self._render(key))
         screen.blit(temp, (self.x, self.y))
 
     def _destroy(self):

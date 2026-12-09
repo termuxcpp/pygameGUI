@@ -19,3 +19,31 @@ class Widgets:
             else:
                 return False, press
         return False, (False, False, False)
+
+    def _cache_key(self):
+        return (
+            self.rect.x,
+            self.rect.y,
+            getattr(self, "pressed", False),
+            getattr(self, "hover", False),
+            getattr(self, "enabled", True),
+        )
+
+    def _cache_check(self):
+        key = self._cache_key()
+        if getattr(self, "_cache_surf", None) is not None and key == self._cache_key_value:
+            return True, self._cache_surf
+        return False, key
+
+    def _cache_store(self, key, surface):
+        self._cache_key_value = key
+        self._cache_surf = surface
+        return surface
+
+    def _cached_surface(self, draw, force=False):
+        hit, key = self._cache_check()
+        if force:
+            return self._cache_store(self._cache_key(), draw())
+        if hit:
+            return key
+        return self._cache_store(key, draw())

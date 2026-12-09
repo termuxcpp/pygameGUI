@@ -25,14 +25,19 @@ class Button(Widgets):
             args.append(self)
             self.program(args)
 
-    def display(self, screen: pygame.Surface):
+    def _cache_key(self):
+        return super()._cache_key() + (self.background, id(self.font), self.rect.width, self.rect.height)
+
+    def _render(self):
         surface = pygame.Surface((self.rect.width, self.rect.height))
         surface.fill(self.background)
         if self.font:
             text_rect = self.font.get_rect(center=(self.rect.width // 2, self.rect.height // 2))
             surface.blit(self.font, text_rect)
+        return surface
 
-        screen.blit(surface, self.rect.topleft)
+    def display(self, screen: pygame.Surface):
+        screen.blit(self._cached_surface(self._render), self.rect.topleft)
 
     def _destroy(self):
         GUI_ids.__delitem__(self.id)

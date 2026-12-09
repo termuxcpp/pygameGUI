@@ -84,6 +84,16 @@ class VideoPlayer(Widgets):
                 surf = pygame.transform.scale(surf, self.size)
         return surf
 
+    def _cache_key(self):
+        return super()._cache_key() + (id(self.last_frame), self.playing, self.pending_frame, self.start_time, self.size)
+
+    def _blit_frame(self, surface, frame, pos):
+        if frame is None:
+            return True
+        surface.blit(frame, pos)
+        self._cache_store(self._cache_key(), frame)
+        return True
+
     def update(self, surface, pos=None):
         if pos is None:
             pos = self.pos
@@ -92,9 +102,7 @@ class VideoPlayer(Widgets):
             return False
 
         if not self.playing:
-            if self.last_frame:
-                surface.blit(self.last_frame, pos)
-            return True
+            return self._blit_frame(surface, self.last_frame, pos)
 
         if self.pending_seek:
             frame, val = self.player.get_frame()
@@ -119,21 +127,18 @@ class VideoPlayer(Widgets):
                 self.start_time = now - pts
                 self.pending_frame = (img, pts)
             else:
-                if self.last_frame:
-                    surface.blit(self.last_frame, pos)
-                return True
+                return self._blit_frame(surface, self.last_frame, pos)
 
         if self.pending_frame is not None:
             img, pts = self.pending_frame
             target_time = self.start_time + pts
             now = pygame.time.get_ticks() / 1000.0
             if now < target_time:
-                if self.last_frame:
-                    surface.blit(self.last_frame, pos)
-                return True
+                return self._blit_frame(surface, self.last_frame, pos)
             else:
                 self.last_frame = self._frame_to_surface(img)
                 surface.blit(self.last_frame, pos)
+                self._cache_store(self._cache_key(), self.last_frame)
                 self.pending_frame = None
                 return True
 
@@ -158,13 +163,13 @@ class VideoPlayer(Widgets):
             target_time = self.start_time + pts
             if now < target_time:
                 self.pending_frame = (img, pts)
-                if self.last_frame:
-                    surface.blit(self.last_frame, pos)
+                self._blit_frame(surface, self.last_frame, pos)
             else:
                 self.last_frame = self._frame_to_surface(img)
                 surface.blit(self.last_frame, pos)
-        elif self.last_frame:
-            surface.blit(self.last_frame, pos)
+                self._cache_store(self._cache_key(), self.last_frame)
+        else:
+            self._blit_frame(surface, self.last_frame, pos)
 
         return True
 

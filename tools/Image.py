@@ -21,11 +21,18 @@ class Image(Widgets):
         self.y = self.rect.top
         super().__init__(mouse, self.rect, onDestroy)
 
+    def _cache_key(self):
+        return super()._cache_key() + (id(self.surface), self.scale, self.rect.width, self.rect.height)
+
     def display(self, screen: pygame.surface.Surface):
-        screen.blit(self.scaled_surface, (self.x, self.y))
+        screen.blit(self._cached_surface(self._render), (self.x, self.y))
+
+    def _render(self):
+        return pygame.transform.scale_by(self.surface, self.scale)
 
     def set_scale(self, scale: int | float = 1.0):
-        self.scaled_surface = pygame.transform.scale_by(self.surface, scale)
+        self.scale = scale
+        self.scaled_surface = self._cached_surface(self._render, force=True)
         self.rect = self.scaled_surface.get_rect(left=self.x, top=self.y)
         self.x = self.rect.left
         self.y = self.rect.top
